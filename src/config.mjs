@@ -1,7 +1,8 @@
-// Settings: built-in defaults, then ~/.claude/claude-cleaner-hook.json, then <repo>/.claude/claude-cleaner-hook.json.
+// Settings, merged in this order: built-in defaults, ~/.claude/claude-cleaner-hook.json, that file's
+// `repos` entry for this repo, and <repo>/.claude/claude-cleaner-hook.json.
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { readJson } from "./platform.mjs";
+import { normalizePath, readJson } from "./platform.mjs";
 
 const configFile = "claude-cleaner-hook.json";
 
@@ -14,12 +15,21 @@ export const defaults = Object.freeze({
   extraTriggers: [],
   skipWorktreeDirs: [],
   commands: [],
+  agentNote: "",
 });
 
+// Per-repo settings kept in the user file, for repos where committing a config file is not an option.
+function userRepoEntry(repos, repoRoot) {
+  const key = Object.keys(repos ?? {}).find((path) => normalizePath(path) === normalizePath(repoRoot));
+  return key ? repos[key] : {};
+}
+
 export function loadConfig(repoRoot) {
+  const { repos, ...user } = readJson(join(homedir(), ".claude", configFile));
   return {
     ...defaults,
-    ...readJson(join(homedir(), ".claude", configFile)),
+    ...user,
+    ...(repoRoot ? userRepoEntry(repos, repoRoot) : {}),
     ...(repoRoot ? readJson(join(repoRoot, ".claude", configFile)) : {}),
   };
 }
