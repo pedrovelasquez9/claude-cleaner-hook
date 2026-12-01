@@ -66,8 +66,9 @@ try {
   git(repo, "branch", "old-merged", "main");
   git(repo, "branch", "old-unmerged", "unmerged");
 
-  mkdirSync(join(repo, ".claude"));
-  writeFileSync(join(repo, ".claude", "claude-cleaner-hook.json"), JSON.stringify({ idleHours: 0 }));
+  // Per-repo settings from the user file (HOME is `root` here), as a repo that cannot commit a config would use.
+  mkdirSync(join(root, ".claude"));
+  writeFileSync(join(root, ".claude", "claude-cleaner-hook.json"), JSON.stringify({ repos: { [repo]: { idleHours: 0, agentNote: "Archive merged sessions." } } }));
 
   const dry = spawnSync(process.execPath, [script, "--run", repo, "--dry-run"], { env, encoding: "utf8" });
   assert.match(dry.stdout, /worktree would go · .*wt-squashed/);
@@ -90,7 +91,7 @@ try {
   assert.equal(hook("git push --dry-run"), "", "a dry-run push does nothing");
   assert.equal(hook("git commit -F - <<'EOF'\nmention git push here\nEOF"), "", "a heredoc that mentions git push does nothing");
   assert.equal(hook("git commit -F - @'\nmention git push here\n'@"), "", "a PowerShell here-string that mentions git push does nothing");
-  assert.match(hook("git add . && git push origin HEAD"), /started a background cleanup/);
+  assert.match(hook("git add . && git push origin HEAD"), /started a background cleanup.*Archive merged sessions\./);
 
   console.log("selftest passed");
 } finally {

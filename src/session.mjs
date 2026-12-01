@@ -23,14 +23,16 @@ export function handleHookInput(entryScript) {
   const command = String(input.tool_input?.command ?? "");
   const cwd = input.cwd ?? process.cwd();
   const repoRoot = repoRootOf(cwd);
-  if (!repoRoot || !isTrigger(command, loadConfig(repoRoot).extraTriggers)) return;
+  if (!repoRoot) return;
+  const config = loadConfig(repoRoot);
+  if (!isTrigger(command, config.extraTriggers)) return;
   ensureStateDir();
   const log = openSync(logFile, "w");
   spawn(process.execPath, [entryScript, "--run", repoRoot, "--keep", cwd], { detached: true, stdio: ["ignore", log, log], windowsHide: true }).unref();
   console.log(JSON.stringify({
     hookSpecificOutput: {
       hookEventName: "PostToolUse",
-      additionalContext: `claude-cleaner-hook started a background cleanup (log: ${logFile}).`,
+      additionalContext: `claude-cleaner-hook started a background cleanup (log: ${logFile}).${config.agentNote ? ` ${config.agentNote}` : ""}`,
     },
   }));
 }

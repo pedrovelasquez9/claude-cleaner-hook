@@ -109,7 +109,8 @@ It never touches docker volumes, compose containers, the main checkout, remote b
 The config is optional JSON. These files are merged in this order, and the later file wins:
 
 1. `~/.claude/claude-cleaner-hook.json`, for all your repos;
-2. `<repo>/.claude/claude-cleaner-hook.json`, for one repo.
+2. that file's `repos` entry for the repo, keyed by the repo's absolute path, for settings you can't commit to it;
+3. `<repo>/.claude/claude-cleaner-hook.json`, committed in one repo.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -120,19 +121,24 @@ The config is optional JSON. These files are merged in this order, and the later
 | `cacheMaxAgeDays` | `7` | age in days after which a cache file is deleted |
 | `extraTriggers` | `[]` | extra regexes, written as strings, that also start a run when the command matches |
 | `skipWorktreeDirs` | `[]` | worktree folders to leave alone, for example ones another tool manages |
+| `agentNote` | `""` | extra text added to the note the agent gets when a run starts, for example a reminder of your own cleanup routine |
 | `commands` | `[]` | commands to run in the repo root, as `{ "run": [...], "dryRun": [...] }` argv arrays. A dry run uses `dryRun` |
 
-An example for a pnpm + turbo monorepo that merges through its own script:
+An example user file. The `repos` entry is for a pnpm + turbo monorepo that merges through its own script:
 
 ```json
 {
-  "docker": true,
-  "cacheDirs": [".turbo/cache", ".playwright-mcp"],
-  "extraTriggers": ["\\bmerge-train\\b.*--ready"],
-  "skipWorktreeDirs": [".claude/worktrees"],
-  "commands": [
-    { "run": ["pnpm", "worktrees:prune", "--apply"], "dryRun": ["pnpm", "worktrees:prune"] }
-  ]
+  "repos": {
+    "/home/me/code/monorepo": {
+      "docker": true,
+      "cacheDirs": [".turbo/cache", ".playwright-mcp"],
+      "extraTriggers": ["\\bmerge-train\\b.*--ready"],
+      "skipWorktreeDirs": [".claude/worktrees"],
+      "commands": [
+        { "run": ["pnpm", "worktrees:prune", "--apply"], "dryRun": ["pnpm", "worktrees:prune"] }
+      ]
+    }
+  }
 }
 ```
 

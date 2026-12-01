@@ -113,7 +113,8 @@ Nunca toca volúmenes de Docker, contenedores de compose, el checkout principal,
 La configuración es opcional y va en JSON. Estos ficheros se combinan en este orden, y el último manda:
 
 1. `~/.claude/claude-cleaner-hook.json`, para todos tus repos;
-2. `<repo>/.claude/claude-cleaner-hook.json`, para un repo concreto.
+2. la entrada de ese mismo fichero en `repos` para el repo, con la ruta absoluta del repo como clave, para lo que no puedes commitear en él;
+3. `<repo>/.claude/claude-cleaner-hook.json`, commiteado en un repo concreto.
 
 | Clave | Por defecto | Qué hace |
 |---|---|---|
@@ -124,19 +125,24 @@ La configuración es opcional y va en JSON. Estos ficheros se combinan en este o
 | `cacheMaxAgeDays` | `7` | días de antigüedad a partir de los cuales se borra un fichero de caché |
 | `extraTriggers` | `[]` | expresiones regulares adicionales, escritas como texto, que también disparan la limpieza |
 | `skipWorktreeDirs` | `[]` | carpetas de worktrees que no se tocan, por ejemplo las que gestiona otra herramienta |
+| `agentNote` | `""` | texto que se añade al aviso que recibe el agente cuando empieza una limpieza, por ejemplo un recordatorio de tu propia rutina de limpieza |
 | `commands` | `[]` | comandos que se ejecutan en la raíz del repo, como `{ "run": [...], "dryRun": [...] }`. En una simulación se usa `dryRun` |
 
-Un ejemplo para un monorepo con pnpm y turbo que fusiona con su propio script:
+Un ejemplo de fichero de usuario. La entrada de `repos` es para un monorepo con pnpm y turbo que fusiona con su propio script:
 
 ```json
 {
-  "docker": true,
-  "cacheDirs": [".turbo/cache", ".playwright-mcp"],
-  "extraTriggers": ["\\bmerge-train\\b.*--ready"],
-  "skipWorktreeDirs": [".claude/worktrees"],
-  "commands": [
-    { "run": ["pnpm", "worktrees:prune", "--apply"], "dryRun": ["pnpm", "worktrees:prune"] }
-  ]
+  "repos": {
+    "/home/yo/code/monorepo": {
+      "docker": true,
+      "cacheDirs": [".turbo/cache", ".playwright-mcp"],
+      "extraTriggers": ["\\bmerge-train\\b.*--ready"],
+      "skipWorktreeDirs": [".claude/worktrees"],
+      "commands": [
+        { "run": ["pnpm", "worktrees:prune", "--apply"], "dryRun": ["pnpm", "worktrees:prune"] }
+      ]
+    }
+  }
 }
 ```
 
