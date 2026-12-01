@@ -7,13 +7,13 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 
-const script = fileURLToPath(new URL("../post-push-cleanup.mjs", import.meta.url));
-const root = mkdtempSync(join(tmpdir(), "ppc-selftest-"));
+const script = fileURLToPath(new URL("../index.mjs", import.meta.url));
+const root = mkdtempSync(join(tmpdir(), "claude-cleaner-selftest-"));
 const env = {
   ...process.env,
   HOME: root,
   USERPROFILE: root,
-  POST_PUSH_CLEANUP_STATE_DIR: join(root, "state"),
+  CLAUDE_CLEANER_STATE_DIR: join(root, "state"),
   GIT_AUTHOR_NAME: "selftest",
   GIT_AUTHOR_EMAIL: "selftest@example.invalid",
   GIT_COMMITTER_NAME: "selftest",
@@ -67,7 +67,7 @@ try {
   git(repo, "branch", "old-unmerged", "unmerged");
 
   mkdirSync(join(repo, ".claude"));
-  writeFileSync(join(repo, ".claude", "post-push-cleanup.json"), JSON.stringify({ idleHours: 0 }));
+  writeFileSync(join(repo, ".claude", "claude-cleaner-hook.json"), JSON.stringify({ idleHours: 0 }));
 
   const dry = spawnSync(process.execPath, [script, "--run", repo, "--dry-run"], { env, encoding: "utf8" });
   assert.match(dry.stdout, /worktree would go · .*wt-squashed/);
@@ -88,7 +88,9 @@ try {
   const hook = (command) => spawnSync(process.execPath, [script], { env, encoding: "utf8", input: JSON.stringify({ cwd: repo, tool_input: { command } }) }).stdout;
   assert.equal(hook("git status"), "", "a non-push command does nothing");
   assert.equal(hook("git push --dry-run"), "", "a dry-run push does nothing");
-  assert.match(hook("git push"), /cleanup launched/);
+  assert.equal(hook("git commit -F - <<'EOF'\nmention git push here\nEOF"), "", "a heredoc that mentions git push does nothing");
+  assert.equal(hook("git commit -F - @'\nmention git push here\n'@"), "", "a PowerShell here-string that mentions git push does nothing");
+  assert.match(hook("git add . && git push origin HEAD"), /started a background cleanup/);
 
   console.log("selftest passed");
 } finally {

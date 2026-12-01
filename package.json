@@ -1,0 +1,16 @@
+{
+  "name": "claude-cleaner-hook",
+  "version": "1.0.0",
+  "description": "Claude Code hook that cleans merged worktrees, branches and orphan processes after a push or merge.",
+  "type": "module",
+  "bin": "index.mjs",
+  "scripts": {
+    "test": "node test/selftest.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": "github:pedrovelasquez9/claude-cleaner-hook",
+  "license": "MIT",
+  "private": true
+}
