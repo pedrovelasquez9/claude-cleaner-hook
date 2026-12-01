@@ -1,5 +1,7 @@
 # claude-cleaner-hook
 
+[Leer en español](README.es.md)
+
 A [Claude Code](https://claude.com/claude-code) hook that cleans up after your agents.
 
 Parallel agent sessions leave things behind: one worktree per task, a branch per PR, dev servers still
